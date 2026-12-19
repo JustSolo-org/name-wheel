@@ -1,0 +1,270 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { Shuffle, SortAsc, Settings, RefreshCw, List, AlignLeft, Trash2, CopyMinus } from 'lucide-react';
+import { useEntriesStore } from '../store/entriesStore';
+import { useSpinUiStore } from '../store/spinUiStore';
+import { usePoolStore } from '../store/poolStore';
+import { useSettingsStore } from '../store/settingsStore';
+import { WEIGHT_MAX, WEIGHT_MIN } from '../constants';
+
+export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
+  const entries = useEntriesStore((s) => s.entries);
+  const rawText = useEntriesStore((s) => s.rawText);
+  const clear = useEntriesStore((s) => s.clear);
+  const shuffle = useEntriesStore((s) => s.shuffle);
+  const sortAZ = useEntriesStore((s) => s.sortAZ);
+  const syncRawText = useEntriesStore((s) => s.syncRawText);
+  const undo = useEntriesStore((s) => s.undo);
+  const setEnabled = useEntriesStore((s) => s.setEnabled);
+  const update = useEntriesStore((s) => s.update);
+  const remove = useEntriesStore((s) => s.remove);
+  const removeDuplicates = useEntriesStore((s) => s.removeDuplicates);
+
+  const isSpinning = useSpinUiStore((s) => s.phase === 'spinning');
+  const afterSpin = useSettingsStore((s) => s.settings.afterSpin);
+  const usedIds = usePoolStore((s) => s.usedIds);
+
+  const [mode, setMode] = useState<'text' | 'list'>('text');
+  const [search, setSearch] = useState('');
+  const listParentRef = useRef<HTMLDivElement>(null);
+
+  const usedSet = useMemo(
+    () => (afterSpin === 'no-repeat' ? new Set(usedIds) : null),
+    [afterSpin, usedIds]
+  );
+
+  const filteredEntries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return entries;
+    return entries.filter((e) => e.name.toLowerCase().includes(q));
+  }, [entries, search]);
+
+  const activeCount = useMemo(
+    () =>
+      entries.filter((e) => e.enabled && e.weight > 0 && (!usedSet || !usedSet.has(e.id))).length,
+    [entries, usedSet]
+  );
+
+  const virtualizer = useVirtualizer({
+    count: filteredEntries.length,
+    getScrollElement: () => listParentRef.current,
+    estimateSize: () => 44,
+    overscan: 10,
+  });
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    syncRawText(e.target.value);
+  };
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) {
+        return; // Preserve native undo inside text inputs
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [undo]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--color-surface)' }}>
+      {/* Toolbar */}
+      <div className="toolbar" style={{ flexWrap: 'wrap' }}>
+        <button className="toolbar-btn" onClick={shuffle} disabled={isSpinning || entries.length < 2}>
+          <Shuffle size={18} />
+          Shuffle
+        </button>
+        <button className="toolbar-btn" onClick={sortAZ} disabled={isSpinning || entries.length < 2}>
+          <SortAsc size={18} />
+          Sort
+        </button>
+        <button
+          className="toolbar-btn"
+          onClick={removeDuplicates}
+          disabled={isSpinning || entries.length < 2}
+          title="Remove duplicate names"
+        >
+          <CopyMinus size={18} />
+          Dedupe
+        </button>
+        <button
+          className="toolbar-btn"
+          onClick={() => setMode((m) => (m === 'text' ? 'list' : 'text'))}
+          title={mode === 'text' ? 'Switch to weighted list editor' : 'Switch to bulk text editor'}
+        >
+          {mode === 'text' ? <List size={18} /> : <AlignLeft size={18} />}
+          {mode === 'text' ? 'List' : 'Text'}
+        </button>
+        <button
+          className="toolbar-btn"
+          disabled={isSpinning || entries.length === 0}
+          onClick={() => {
+            if (confirm('Clear all entries?')) {
+              clear();
+            }
+          }}
+        >
+          <RefreshCw size={18} />
+          Clear
+        </button>
+        <button className="toolbar-btn" onClick={onOpenSettings} style={{ marginLeft: 'auto' }}>
+          <Settings size={18} />
+          Settings
+        </button>
+      </div>
+
+      {/* Main Editor */}
+      <div style={{ flex: 1, padding: '1rem', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        {mode === 'text' ? (
+          <textarea
+            value={rawText}
+            onChange={handleTextChange}
+            disabled={isSpinning}
+            placeholder="Paste names here... (one per line)"
+            style={{
+              flex: 1,
+              width: '100%',
+              resize: 'none',
+              padding: '1rem',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.05)',
+              fontSize: '1rem',
+              lineHeight: 1.5,
+              whiteSpace: 'pre',
+              overflowWrap: 'normal',
+              overflowX: 'auto',
+            }}
+          />
+        ) : (
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, gap: '0.5rem' }}>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Search ${entries.length} entries...`}
+              style={{
+                padding: '6px 10px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--color-border)',
+                fontSize: '0.9rem',
+              }}
+            />
+            <div
+              ref={listParentRef}
+              style={{
+                flex: 1,
+                overflowY: 'auto',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-sm)',
+              }}
+            >
+              {filteredEntries.length === 0 ? (
+                <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--color-text-dim)', fontSize: '0.9rem' }}>
+                  No matching entries.
+                </div>
+              ) : (
+                <div style={{ height: `${virtualizer.getTotalSize()}px`, width: '100%', position: 'relative' }}>
+                  {virtualizer.getVirtualItems().map((virtualRow) => {
+                    const entry = filteredEntries[virtualRow.index];
+                    if (!entry) return null;
+                    const isUsed = usedSet ? usedSet.has(entry.id) : false;
+
+                    return (
+                      <div
+                        key={entry.id}
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          width: '100%',
+                          height: `${virtualRow.size}px`,
+                          transform: `translateY(${virtualRow.start}px)`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '0 8px',
+                          borderBottom: '1px solid var(--color-border)',
+                          opacity: entry.enabled && !isUsed ? 1 : 0.55,
+                          fontSize: '0.9rem',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={entry.enabled}
+                          disabled={isSpinning}
+                          onChange={(e) => setEnabled(entry.id, e.target.checked)}
+                          aria-label={`Enable ${entry.name}`}
+                        />
+                        <span
+                          title={entry.name}
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            textDecoration: isUsed ? 'line-through' : 'none',
+                          }}
+                        >
+                          {entry.name}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={WEIGHT_MAX}
+                          step={WEIGHT_MIN < 1 ? 0.5 : 1}
+                          value={entry.weight}
+                          disabled={isSpinning}
+                          aria-label={`Weight for ${entry.name}`}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            if (Number.isFinite(val) && val >= 0 && val <= WEIGHT_MAX) {
+                              update(entry.id, { weight: Math.round(val * 100) / 100 });
+                            }
+                          }}
+                          style={{
+                            width: '56px',
+                            padding: '2px 4px',
+                            borderRadius: '4px',
+                            textAlign: 'right',
+                            fontSize: '0.85rem',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          disabled={isSpinning}
+                          onClick={() => remove(entry.id)}
+                          aria-label={`Remove ${entry.name}`}
+                          style={{ padding: '4px', color: 'var(--color-text-dim)' }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-dim)', fontSize: '0.85rem' }}>
+          <span>{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</span>
+          {entries.length > 0 && (
+            <span style={{ color: 'var(--color-accent)' }}>
+              {activeCount} active
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
