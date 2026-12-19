@@ -155,8 +155,8 @@ export function buildWheelBitmap(
     // Draw a subtle placeholder ring when there are no eligible entries
     const segs = 8;
     const step = TAU / segs;
-    const c1 = themeId === 'dark' ? '#1f2c42' : '#e5eaf2';
-    const c2 = themeId === 'dark' ? '#263652' : '#eef2f7';
+    const c1 = themeId === 'dark' ? '#24221f' : '#ebe9e3';
+    const c2 = themeId === 'dark' ? '#2d2a26' : '#f4f3ef';
     ctx.save();
     ctx.translate(cx, cy);
     for (let i = 0; i < segs; i++) {

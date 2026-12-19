@@ -250,7 +250,7 @@ export function WheelStage() {
               }}
             />
           ) : (
-            <span style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '0.06em', color: '#152238' }}>
+            <span style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '0.07em', color: '#191817' }}>
               {isSpinning ? '...' : 'SPIN'}
             </span>
           )}
