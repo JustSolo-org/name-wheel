@@ -123,24 +123,11 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
       <div style={{ flex: 1, padding: '1rem', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {mode === 'text' ? (
           <textarea
+            className="editor-textarea"
             value={rawText}
             onChange={handleTextChange}
             disabled={isSpinning}
             placeholder="Paste names here... (one per line)"
-            style={{
-              flex: 1,
-              width: '100%',
-              resize: 'none',
-              padding: '1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--color-border)',
-              boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.05)',
-              fontSize: '1rem',
-              lineHeight: 1.5,
-              whiteSpace: 'pre',
-              overflowWrap: 'normal',
-              overflowX: 'auto',
-            }}
           />
         ) : (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, gap: '0.5rem' }}>
@@ -256,10 +243,10 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
           </div>
         )}
 
-        <div style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-dim)', fontSize: '0.85rem' }}>
-          <span>{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</span>
+        <div style={{ marginTop: '0.65rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--color-text-dim)', fontSize: '0.84rem' }}>
+          <span className="tabular">{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</span>
           {entries.length > 0 && (
-            <span style={{ color: 'var(--color-accent)' }}>
+            <span className="count-pill">
               {activeCount} active
             </span>
           )}

@@ -51,66 +51,44 @@ export function TopNav({ onOpenSettings, onOpenFairness }: { onOpenSettings: () 
   };
 
   return (
-    <header style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 1rem',
-      height: '56px',
-      backgroundColor: 'var(--color-nav-bg)',
-      color: 'var(--color-nav-text)',
-      boxShadow: 'var(--shadow-sm)',
-      zIndex: 10
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div style={{ width: '24px', height: '24px', background: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)', borderRadius: '50%', flexShrink: 0 }}></div>
+    <header className="top-nav">
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div className="brand-mark" aria-hidden="true" />
           <input
             type="text"
             placeholder="Name Wheel"
             value={settings.pageTitle ?? 'Name Wheel'}
             onChange={(e) => updateSettings({ pageTitle: e.target.value })}
-            style={{ 
-              fontSize: '1.25rem', 
-              fontWeight: 600, 
-              background: 'transparent', 
-              border: '1px solid transparent',
-              borderRadius: '4px',
-              color: 'inherit',
-              outline: 'none',
-              width: '180px',
-              padding: '2px 4px',
-              cursor: 'text',
-              transition: 'border-color 0.2s',
-            }}
+            className="nav-title-input"
             title="Click to rename wheel"
-            onFocus={(e) => e.target.style.borderColor = 'var(--color-border)'}
-            onBlur={(e) => e.target.style.borderColor = 'transparent'}
           />
         </div>
         <div style={{ display: 'flex', gap: '0.25rem' }}>
-          <button className="icon-btn nav-btn" style={{ fontSize: '0.9rem', padding: '0.4rem 0.75rem', borderRadius: '4px' }} onClick={handleOpen}>
-            <FolderOpen size={16} style={{ marginRight: '6px' }} /> Open
+          <button className="nav-pill-btn" onClick={handleOpen}>
+            <FolderOpen size={15} />
+            <span>Open</span>
           </button>
-          <button className="icon-btn nav-btn" style={{ fontSize: '0.9rem', padding: '0.4rem 0.75rem', borderRadius: '4px' }} onClick={handleSave}>
-            <Save size={16} style={{ marginRight: '6px' }} /> Save
+          <button className="nav-pill-btn" onClick={handleSave}>
+            <Save size={15} />
+            <span>Save</span>
           </button>
-          <button className="icon-btn nav-btn" style={{ fontSize: '0.9rem', padding: '0.4rem 0.75rem', borderRadius: '4px' }} onClick={() => alert('Sharing is disabled in this local build.')}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg> 
-            Share
+          <button className="nav-pill-btn" onClick={() => alert('Sharing is disabled in this local build.')}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+            <span>Share</span>
           </button>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <button className="icon-btn nav-btn" onClick={onOpenFairness} title="Fairness Test (Simulate)">
-          <FileBarChart2 size={20} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+        <button className="icon-btn nav-btn" onClick={onOpenFairness} title="Fairness test" aria-label="Fairness test">
+          <FileBarChart2 size={18} />
         </button>
-        <button className="icon-btn nav-btn" onClick={toggleTheme} title="Toggle Theme">
+        <button className="icon-btn nav-btn" onClick={toggleTheme} title="Toggle theme" aria-label="Toggle theme">
           {getThemeIcon()}
         </button>
-        <button className="icon-btn nav-btn" onClick={onOpenSettings} title="Settings">
-          <Settings size={20} />
+        <button className="icon-btn nav-btn" onClick={onOpenSettings} title="Settings" aria-label="Settings">
+          <Settings size={18} />
         </button>
       </div>
     </header>

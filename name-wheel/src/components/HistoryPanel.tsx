@@ -37,8 +37,8 @@ export function HistoryPanel() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div className="panel-header">
-        <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--color-text)' }}>
-          🏆 Results <span style={{ color: 'var(--color-text-dim)', fontWeight: 400 }}>({items.length})</span>
+        <h2 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 650, color: 'var(--color-text)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          Results <span className="count-pill">{items.length}</span>
         </h2>
         <div style={{ display: 'flex', gap: '6px' }}>
           <button
@@ -67,14 +67,11 @@ export function HistoryPanel() {
             <p style={{ margin: 0, fontSize: '0.9rem' }}>No spins yet.<br/>Spin the wheel to see results here!</p>
           </div>
         ) : (
-          <div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             {items.map((item, idx) => (
               <div key={item.id} className="list-item" style={{ 
-                borderRadius: 'var(--radius-sm)', 
-                marginBottom: '4px',
-                border: '1px solid var(--color-border)',
-                padding: '10px 12px',
-                background: idx === 0 ? 'linear-gradient(135deg, rgba(255,215,0,0.08), transparent)' : undefined,
+                borderColor: idx === 0 ? 'var(--color-accent)' : undefined,
+                background: idx === 0 ? 'var(--color-accent-soft)' : undefined,
               }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>

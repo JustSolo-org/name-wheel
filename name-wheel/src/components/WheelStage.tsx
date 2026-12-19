@@ -80,6 +80,7 @@ export function WheelStage() {
       {/* Centered square container that perfectly hugs the canvas */}
       <div
         ref={wrapperRef}
+        className="wheel-frame"
         style={{
           position: 'relative',
           width: '100%',
@@ -176,12 +177,12 @@ export function WheelStage() {
             backgroundColor: '#ffffff',
             border: 'none',
             padding: 0,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            boxShadow: '0 6px 20px rgba(15, 23, 36, 0.22), 0 0 0 4px rgba(255, 255, 255, 0.85)',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
             cursor: canSpin ? 'pointer' : 'not-allowed',
-            opacity: isSpinning ? 0.7 : 1,
+            opacity: isSpinning ? 0.82 : 1,
             zIndex: 5,
             overflow: 'hidden',
           }}
@@ -199,7 +200,7 @@ export function WheelStage() {
               }}
             />
           ) : (
-            <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: '#333' }}>
+            <span style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '0.06em', color: '#152238' }}>
               {isSpinning ? '...' : 'SPIN'}
             </span>
           )}
@@ -219,15 +220,13 @@ export function WheelStage() {
       >
         <div
           ref={liveLabelRef}
+          className="live-label-pill"
           style={{
-            backgroundColor: 'rgba(0,0,0,0.72)',
-            color: 'white',
-            padding: '4px 12px',
-            borderRadius: '12px',
-            fontFamily: 'system-ui',
-            fontSize: '14px',
+            padding: '4px 14px',
+            borderRadius: '999px',
+            fontSize: '13.5px',
             width: '200px',
-            height: '28px',
+            height: '30px',
             lineHeight: '20px',
             textAlign: 'center',
             overflow: 'hidden',

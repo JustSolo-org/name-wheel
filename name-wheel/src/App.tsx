@@ -76,29 +76,24 @@ function WinnerModal({ onRemove }: { onRemove: (id: string) => void }) {
   return (
     <div className="modal-backdrop" style={{ zIndex: 2000 }}>
       {showConfetti && <ConfettiCanvas />}
-      <div className="modal-content" style={{
-        padding: '3rem 4rem',
-        textAlign: 'center',
-        minWidth: '400px',
-        animation: 'popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
-      }}>
-        <h2 style={{ margin: '0 0 1rem 0', color: 'var(--color-text-dim)', fontSize: '1.25rem', textTransform: 'uppercase', letterSpacing: '2px' }}>
+      <div className="modal-content winner-modal">
+        <div style={{ color: 'var(--color-text-dim)', fontSize: '0.95rem', fontWeight: 600 }}>
           We have a winner!
-        </h2>
-        <div data-testid="winner-display" style={{ fontSize: '3.5rem', fontWeight: 800, color: 'var(--color-accent)', marginBottom: '1rem', wordBreak: 'break-word' }}>
+        </div>
+        <div data-testid="winner-display" className="winner-name">
           {result.winner.name}
         </div>
-        <div style={{ fontSize: '0.9rem', color: 'var(--color-text-dim)', marginBottom: '2rem' }}>
+        <div className="tabular" style={{ fontSize: '0.85rem', color: 'var(--color-text-dim)', marginBottom: '1.75rem' }}>
           Spin #{result.spinNumber}
         </div>
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-          <button className="btn-primary" onClick={clearResult} style={{ fontSize: '1.1rem', padding: '0.75rem 2rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+          <button className="btn-primary" onClick={clearResult} style={{ fontSize: '0.95rem', padding: '0.65rem 1.75rem' }}>
             Close
           </button>
           <button className="btn-danger" onClick={() => {
             onRemove(result.winner.id);
             clearResult();
-          }} style={{ fontSize: '1.1rem', padding: '0.75rem 2rem' }}>
+          }} style={{ fontSize: '0.95rem', padding: '0.65rem 1.5rem' }}>
             Remove
           </button>
         </div>
@@ -176,16 +171,7 @@ export function App() {
         </div>
         
         {/* Right pane: Sidebar (Entries/Results) */}
-        <div className="sidebar" style={{ 
-          flex: 1, 
-          minWidth: '360px', 
-          maxWidth: '480px',
-          display: 'flex',
-          flexDirection: 'column',
-          backgroundColor: 'var(--color-surface)',
-          borderLeft: '1px solid var(--color-border)',
-          boxShadow: '-2px 0 8px rgba(0,0,0,0.03)'
-        }}>
+        <div className="sidebar">
           <div className="tabs">
             <button 
               className={`tab ${activeTab === 'entries' ? 'active' : ''}`}
