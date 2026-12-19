@@ -152,7 +152,29 @@ export function buildWheelBitmap(
 
   const n = layout.n;
   if (n === 0) {
-    // Nothing to draw — store empty canvas
+    // Draw a subtle placeholder ring when there are no eligible entries
+    const segs = 8;
+    const step = TAU / segs;
+    const c1 = themeId === 'dark' ? '#1f2c42' : '#e5eaf2';
+    const c2 = themeId === 'dark' ? '#263652' : '#eef2f7';
+    ctx.save();
+    ctx.translate(cx, cy);
+    for (let i = 0; i < segs; i++) {
+      const a0 = i * step - Math.PI / 2;
+      const a1 = (i + 1) * step - Math.PI / 2 + 0.002;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? c1 : c2;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, R - Math.max(1, dpr * 0.5), 0, TAU);
+    ctx.strokeStyle = themeId === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(21,34,56,0.12)';
+    ctx.lineWidth = Math.max(2, dpr * 1.5);
+    ctx.stroke();
+    ctx.restore();
     _cache = { key, canvas };
     return canvas;
   }

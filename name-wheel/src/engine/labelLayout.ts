@@ -74,9 +74,9 @@ export function computeFontSize(
   sliceArcWidth: number, // radians
   radius: number,
   padOuter = 12,
-  hubRadius = 44
+  _hubRadius = 44
 ): number {
-  const textRadius = Math.max(1, radius - padOuter - hubRadius / 2);
+  const textRadius = Math.max(1, radius - padOuter);
   const arcAtText = sliceArcWidth * textRadius;
   const maxPx = LABEL_FONT_MAX_SCALE * (radius / 300);
   return Math.max(0, Math.min(maxPx, arcAtText * 0.70));
@@ -185,7 +185,7 @@ export function buildLabels(
   hubRadius = 44
 ): LabelInfo[] {
   const { n } = layout;
-  const textRadius = Math.max(1, radius - padOuter - hubRadius / 2);
+  const textRadius = Math.max(1, radius - padOuter);
   const maxTextLen = Math.max(1, radius - padOuter - hubRadius - 8); // 8px inner padding
 
   const result: LabelInfo[] = new Array(n);

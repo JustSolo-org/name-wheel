@@ -158,9 +158,15 @@ export class WheelEngine {
     this.animator.on('landed', (plan) => {
       this._updateLiveLabel(plan.winnerIndex, true);
       this.landedHandlers.forEach((h) => h(plan));
+      if (this.state.dirty) {
+        this._scheduleRebuild();
+      }
     });
     this.animator.on('cancelled', () => {
       this.cancelledHandlers.forEach((h) => h());
+      if (this.state.dirty) {
+        this._scheduleRebuild();
+      }
     });
   }
 
@@ -431,6 +437,10 @@ export class WheelEngine {
    * Clears any pending debounced rebuild.
    */
   private _scheduleRebuild(): void {
+    if (this.animator.getPhase() === 'spinning') {
+      // Defer bitmap rebuild until spin finishes to avoid clearing canvas mid-animation
+      return;
+    }
     if (this.state.rebuildTimer !== null) {
       clearTimeout(this.state.rebuildTimer);
       this.state.rebuildTimer = null;
@@ -438,7 +448,7 @@ export class WheelEngine {
     // Rebuild synchronously on next microtask to batch multiple setX() calls
     this.state.rebuildTimer = setTimeout(() => {
       this.state.rebuildTimer = null;
-      if (this.state.dirty) {
+      if (this.state.dirty && this.animator.getPhase() !== 'spinning') {
         this._rebuildBitmap();
       }
     }, 0);
@@ -449,12 +459,15 @@ export class WheelEngine {
    * The old bitmap scales via CSS meanwhile (set in resize()).
    */
   private _scheduleRebuildDebounced(): void {
+    if (this.animator.getPhase() === 'spinning') {
+      return;
+    }
     if (this.state.rebuildTimer !== null) {
       clearTimeout(this.state.rebuildTimer);
     }
     this.state.rebuildTimer = setTimeout(() => {
       this.state.rebuildTimer = null;
-      if (this.state.dirty) {
+      if (this.state.dirty && this.animator.getPhase() !== 'spinning') {
         this._rebuildBitmap();
       }
     }, REBUILD_DEBOUNCE_MS);

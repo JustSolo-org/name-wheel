@@ -1,11 +1,69 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Shuffle, SortAsc, Settings, RefreshCw, List, AlignLeft, Trash2, CopyMinus } from 'lucide-react';
+import { Shuffle, SortAsc, Settings, RefreshCw, List, AlignLeft, Trash2, CopyMinus, Scale } from 'lucide-react';
 import { useEntriesStore } from '../store/entriesStore';
 import { useSpinUiStore } from '../store/spinUiStore';
 import { usePoolStore } from '../store/poolStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { WEIGHT_MAX, WEIGHT_MIN } from '../constants';
+
+function WeightInput({
+  value,
+  disabled,
+  label,
+  onCommit,
+}: {
+  value: number;
+  disabled: boolean;
+  label: string;
+  onCommit: (next: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const displayValue = draft ?? String(value);
+
+  const commit = () => {
+    if (draft === null) return;
+    const trimmed = draft.trim();
+    setDraft(null);
+    if (trimmed === '') return;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > WEIGHT_MAX) return;
+    const rounded = Math.round(parsed * 100) / 100;
+    const normalized = rounded > 0 && rounded < WEIGHT_MIN ? WEIGHT_MIN : rounded;
+    if (normalized !== value) onCommit(normalized);
+  };
+
+  return (
+    <input
+      type="number"
+      min={0}
+      max={WEIGHT_MAX}
+      step="any"
+      value={displayValue}
+      disabled={disabled}
+      aria-label={label}
+      onFocus={() => setDraft(String(value))}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur();
+        } else if (e.key === 'Escape') {
+          setDraft(null);
+          e.currentTarget.blur();
+        }
+      }}
+      style={{
+        width: '58px',
+        padding: '2px 5px',
+        borderRadius: '4px',
+        textAlign: 'right',
+        fontSize: '0.84rem',
+        fontVariantNumeric: 'tabular-nums',
+      }}
+    />
+  );
+}
 
 export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
   const entries = useEntriesStore((s) => s.entries);
@@ -19,6 +77,7 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
   const update = useEntriesStore((s) => s.update);
   const remove = useEntriesStore((s) => s.remove);
   const removeDuplicates = useEntriesStore((s) => s.removeDuplicates);
+  const resetWeights = useEntriesStore((s) => s.resetWeights);
 
   const isSpinning = useSpinUiStore((s) => s.phase === 'spinning');
   const afterSpin = useSettingsStore((s) => s.settings.afterSpin);
@@ -93,6 +152,17 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
           <CopyMinus size={18} />
           Dedupe
         </button>
+        {mode === 'list' && (
+          <button
+            className="toolbar-btn"
+            onClick={resetWeights}
+            disabled={isSpinning || entries.length === 0}
+            title="Reset all weights to 1"
+          >
+            <Scale size={18} />
+            Weights
+          </button>
+        )}
         <button
           className="toolbar-btn"
           onClick={() => setMode((m) => (m === 'text' ? 'list' : 'text'))}
@@ -202,27 +272,11 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
                         >
                           {entry.name}
                         </span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={WEIGHT_MAX}
-                          step={WEIGHT_MIN < 1 ? 0.5 : 1}
+                        <WeightInput
                           value={entry.weight}
                           disabled={isSpinning}
-                          aria-label={`Weight for ${entry.name}`}
-                          onChange={(e) => {
-                            const val = parseFloat(e.target.value);
-                            if (Number.isFinite(val) && val >= 0 && val <= WEIGHT_MAX) {
-                              update(entry.id, { weight: Math.round(val * 100) / 100 });
-                            }
-                          }}
-                          style={{
-                            width: '56px',
-                            padding: '2px 4px',
-                            borderRadius: '4px',
-                            textAlign: 'right',
-                            fontSize: '0.85rem',
-                          }}
+                          label={`Weight for ${entry.name}`}
+                          onCommit={(next) => update(entry.id, { weight: next })}
                         />
                         <button
                           type="button"

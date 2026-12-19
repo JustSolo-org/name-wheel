@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useSpin } from '../hooks/useSpin';
 import { useSettingsStore } from '../store/settingsStore';
 import { useSpinUiStore } from '../store/spinUiStore';
 import { usePoolStore } from '../store/poolStore';
+import { useEntriesStore } from '../store/entriesStore';
 import { audioEngine } from '../engine/audio';
 import { WHEEL_MIN_SIZE, WHEEL_MAX_SIZE } from '../constants';
 
@@ -22,9 +23,16 @@ export function WheelStage() {
   const afterSpin = useSettingsStore((s) => s.settings.afterSpin);
   const centerImage = useSettingsStore((s) => s.settings.centerImage);
   const centerImageSize = useSettingsStore((s) => s.settings.centerImageSize);
+  const entries = useEntriesStore((s) => s.entries);
+  const usedIds = usePoolStore((s) => s.usedIds);
   const spinPhase = useSpinUiStore((s) => s.phase);
-  const usedCount = usePoolStore((s) => s.usedIds.length);
+  const usedCount = usedIds.length;
   const resetPool = usePoolStore((s) => s.resetPool);
+
+  const activeCount = useMemo(() => {
+    const usedSet = afterSpin === 'no-repeat' ? new Set(usedIds) : null;
+    return entries.filter((e) => e.enabled && e.weight > 0 && (!usedSet || !usedSet.has(e.id))).length;
+  }, [entries, usedIds, afterSpin]);
 
   useEffect(() => {
     if (!engine) return;
@@ -35,6 +43,48 @@ export function WheelStage() {
       audioEngine.playWinner();
     });
   }, [engine]);
+
+  // Keep latest spin/skip/canSpin refs for keyboard shortcut & Spin-again event
+  const spinRef = useRef(spin);
+  const skipRef = useRef(skip);
+  const activeCountRef = useRef(activeCount);
+  const phaseRef = useRef(spinPhase);
+
+  useEffect(() => {
+    spinRef.current = spin;
+    skipRef.current = skip;
+    activeCountRef.current = activeCount;
+    phaseRef.current = spinPhase;
+  }, [spin, skip, activeCount, spinPhase]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || target?.isContentEditable) {
+        return;
+      }
+      if (phaseRef.current === 'spinning') {
+        e.preventDefault();
+        skipRef.current();
+      } else if (phaseRef.current === 'idle' && activeCountRef.current > 0 && cryptoAvailable) {
+        e.preventDefault();
+        spinRef.current();
+      }
+    };
+    const onSpinAgain = () => {
+      if (activeCountRef.current > 0 && cryptoAvailable) {
+        spinRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('namewheel:spin-again', onSpinAgain);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('namewheel:spin-again', onSpinAgain);
+    };
+  }, [cryptoAvailable]);
 
   // Handle resizing
   useEffect(() => {
@@ -59,7 +109,7 @@ export function WheelStage() {
 
   const hubSize = centerImage ? 88 * ((centerImageSize || 50) / 50) : 88;
   const isSpinning = spinPhase === 'spinning';
-  const canSpin = spinPhase === 'idle' && cryptoAvailable;
+  const canSpin = spinPhase === 'idle' && cryptoAvailable && activeCount > 0;
 
   return (
     <div
@@ -109,7 +159,7 @@ export function WheelStage() {
                   ...base,
                   borderLeft: '20px solid transparent',
                   borderRight: '20px solid transparent',
-                  borderTop: '40px solid var(--accent-color, #E63946)',
+                  borderTop: '40px solid var(--color-accent, #e63946)',
                   top: '-15px',
                   left: '50%',
                   transform: 'translateX(-50%)',
@@ -119,7 +169,7 @@ export function WheelStage() {
                   ...base,
                   borderLeft: '20px solid transparent',
                   borderRight: '20px solid transparent',
-                  borderBottom: '40px solid var(--accent-color, #E63946)',
+                  borderBottom: '40px solid var(--color-accent, #e63946)',
                   bottom: '-15px',
                   left: '50%',
                   transform: 'translateX(-50%)',
@@ -129,7 +179,7 @@ export function WheelStage() {
                   ...base,
                   borderTop: '20px solid transparent',
                   borderBottom: '20px solid transparent',
-                  borderRight: '40px solid var(--accent-color, #E63946)',
+                  borderRight: '40px solid var(--color-accent, #e63946)',
                   right: '-15px',
                   top: '50%',
                   transform: 'translateY(-50%)',
@@ -140,7 +190,7 @@ export function WheelStage() {
                   ...base,
                   borderTop: '20px solid transparent',
                   borderBottom: '20px solid transparent',
-                  borderLeft: '40px solid var(--accent-color, #E63946)',
+                  borderLeft: '40px solid var(--color-accent, #e63946)',
                   left: '-15px',
                   top: '50%',
                   transform: 'translateY(-50%)',

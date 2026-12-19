@@ -86,14 +86,24 @@ function WinnerModal({ onRemove }: { onRemove: (id: string) => void }) {
         <div className="tabular" style={{ fontSize: '0.85rem', color: 'var(--color-text-dim)', marginBottom: '1.75rem' }}>
           Spin #{result.spinNumber}
         </div>
-        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
-          <button className="btn-primary" onClick={clearResult} style={{ fontSize: '0.95rem', padding: '0.65rem 1.75rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+          <button
+            className="btn-primary"
+            onClick={() => {
+              clearResult();
+              setTimeout(() => window.dispatchEvent(new CustomEvent('namewheel:spin-again')), 0);
+            }}
+            style={{ fontSize: '0.95rem', padding: '0.65rem 1.5rem' }}
+          >
+            Spin again
+          </button>
+          <button className="btn-secondary" onClick={clearResult} style={{ fontSize: '0.95rem', padding: '0.65rem 1.35rem' }}>
             Close
           </button>
           <button className="btn-danger" onClick={() => {
             onRemove(result.winner.id);
             clearResult();
-          }} style={{ fontSize: '0.95rem', padding: '0.65rem 1.5rem' }}>
+          }} style={{ fontSize: '0.95rem', padding: '0.65rem 1.35rem' }}>
             Remove
           </button>
         </div>

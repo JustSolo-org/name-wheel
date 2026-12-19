@@ -1,12 +1,15 @@
-import { Settings, Moon, Sun, Monitor, FileBarChart2, FolderOpen, Save } from 'lucide-react';
+import { Settings, Moon, Sun, Monitor, FileBarChart2, FolderOpen, Save, Check, Copy } from 'lucide-react';
+import { useState } from 'react';
 import { useSettingsStore } from '../store/settingsStore';
 import { useEntriesStore } from '../store/entriesStore';
 import { parseCsv, generateCsv } from '../utils/csv';
+import { CSV_MAX_BYTES } from '../constants';
 
 export function TopNav({ onOpenSettings, onOpenFairness }: { onOpenSettings: () => void, onOpenFairness: () => void }) {
   const { settings, updateSettings } = useSettingsStore();
   const entries = useEntriesStore(s => s.entries);
   const replaceAllFromImport = useEntriesStore(s => s.replaceAllFromImport);
+  const [copiedList, setCopiedList] = useState(false);
   
   const toggleTheme = () => {
     const next = settings.theme === 'light' ? 'dark' : settings.theme === 'dark' ? 'system' : 'light';
@@ -23,18 +26,36 @@ export function TopNav({ onOpenSettings, onOpenFairness }: { onOpenSettings: () 
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.csv,.txt';
-    input.onchange = async (e: any) => {
-      const file = e.target.files[0];
+    input.onchange = async (e: Event) => {
+      const target = e.target as HTMLInputElement;
+      const file = target.files?.[0];
       if (!file) return;
+      if (file.size > CSV_MAX_BYTES) {
+        alert(`File is too large (${Math.round(file.size / 1024)} KB). Maximum allowed size is ${Math.round(CSV_MAX_BYTES / 1024)} KB.`);
+        return;
+      }
       const text = await file.text();
       const res = parseCsv(text);
-      if (res.errors.length > 0) {
-        alert('Errors parsing file: ' + res.errors[0]?.message);
-      } else {
+      if (res.rows.length > 0) {
         replaceAllFromImport(res.rows);
+      }
+      if (res.errors.length > 0) {
+        alert(
+          `Imported ${res.rows.length} entries, skipped ${res.errors.length} invalid row(s).\n` +
+            `First error (line ${res.errors[0]!.line}): ${res.errors[0]!.message}`
+        );
       }
     };
     input.click();
+  };
+
+  const handleCopyList = () => {
+    if (entries.length === 0) return;
+    const text = entries.map((e) => e.name).join('\n');
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedList(true);
+      setTimeout(() => setCopiedList(false), 1500);
+    }).catch(() => {});
   };
 
   const handleSave = () => {
@@ -73,9 +94,14 @@ export function TopNav({ onOpenSettings, onOpenFairness }: { onOpenSettings: () 
             <Save size={15} />
             <span>Save</span>
           </button>
-          <button className="nav-pill-btn" onClick={() => alert('Sharing is disabled in this local build.')}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-            <span>Share</span>
+          <button
+            className="nav-pill-btn"
+            onClick={handleCopyList}
+            disabled={entries.length === 0}
+            title="Copy all entry names to clipboard"
+          >
+            {copiedList ? <Check size={15} /> : <Copy size={15} />}
+            <span>{copiedList ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
       </div>
