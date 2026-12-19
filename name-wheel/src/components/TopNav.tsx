@@ -2,6 +2,7 @@ import { Settings, Moon, Sun, Monitor, FileBarChart2, FolderOpen, Save, Check, C
 import { useState } from 'react';
 import { useSettingsStore } from '../store/settingsStore';
 import { useEntriesStore } from '../store/entriesStore';
+import { toast } from '../store/toastStore';
 import { parseCsv, generateCsv } from '../utils/csv';
 import { CSV_MAX_BYTES } from '../constants';
 
@@ -31,7 +32,7 @@ export function TopNav({ onOpenSettings, onOpenFairness }: { onOpenSettings: () 
       const file = target.files?.[0];
       if (!file) return;
       if (file.size > CSV_MAX_BYTES) {
-        alert(`File is too large (${Math.round(file.size / 1024)} KB). Maximum allowed size is ${Math.round(CSV_MAX_BYTES / 1024)} KB.`);
+        toast.error(`File too large (${Math.round(file.size / 1024)} KB). Max allowed is ${Math.round(CSV_MAX_BYTES / 1024)} KB.`);
         return;
       }
       const text = await file.text();
@@ -40,10 +41,16 @@ export function TopNav({ onOpenSettings, onOpenFairness }: { onOpenSettings: () 
         replaceAllFromImport(res.rows);
       }
       if (res.errors.length > 0) {
-        alert(
-          `Imported ${res.rows.length} entries, skipped ${res.errors.length} invalid row(s).\n` +
-            `First error (line ${res.errors[0]!.line}): ${res.errors[0]!.message}`
+        toast.warning(
+          `Imported ${res.rows.length} entries; skipped ${res.errors.length} invalid row(s) (line ${res.errors[0]!.line}: ${res.errors[0]!.message}).`,
+          res.rows.length > 0 ? { onUndo: () => useEntriesStore.getState().undo() } : undefined
         );
+      } else if (res.rows.length > 0) {
+        toast.success(`Imported ${res.rows.length} entries.`, {
+          onUndo: () => useEntriesStore.getState().undo(),
+        });
+      } else {
+        toast.warning('No valid entries found in file.');
       }
     };
     input.click();
@@ -54,8 +61,11 @@ export function TopNav({ onOpenSettings, onOpenFairness }: { onOpenSettings: () 
     const text = entries.map((e) => e.name).join('\n');
     navigator.clipboard?.writeText(text).then(() => {
       setCopiedList(true);
+      toast.success(`Copied ${entries.length} ${entries.length === 1 ? 'name' : 'names'} to clipboard.`);
       setTimeout(() => setCopiedList(false), 1500);
-    }).catch(() => {});
+    }).catch(() => {
+      toast.error('Could not access clipboard.');
+    });
   };
 
   const handleSave = () => {

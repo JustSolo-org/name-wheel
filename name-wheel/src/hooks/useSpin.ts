@@ -11,6 +11,7 @@ import { useHistoryStore } from '../store/historyStore';
 import { useSpinUiStore } from '../store/spinUiStore';
 import { getSharedSource, isCryptoAvailable } from '../engine/random';
 import { audioEngine } from '../engine/audio';
+import { toast } from '../store/toastStore';
 
 function getPointerAngle(side: string): number {
   switch (side) {
@@ -159,7 +160,7 @@ export function useSpin(
   const spin = () => {
     if (!engine) return;
     if (!isCryptoAvailable()) {
-      alert('Crypto not available. Spin disabled.');
+      toast.error('Web Crypto API is unavailable. Spinning is disabled for fairness.');
       return;
     }
 
@@ -187,7 +188,7 @@ export function useSpin(
       }
 
       if (pool.entryIds.length === 0) {
-        alert('No eligible entries to spin.');
+        toast.warning('No eligible entries to spin. Add names or reset the pool.');
         return;
       }
 
@@ -217,7 +218,7 @@ export function useSpin(
       engine.play(plan);
     } catch (e) {
       console.error(e);
-      alert('Failed to start spin: ' + String(e));
+      toast.error('Failed to start spin: ' + String(e));
     }
   };
 

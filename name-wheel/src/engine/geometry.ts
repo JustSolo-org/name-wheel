@@ -166,11 +166,16 @@ export function stepIndex(
   maxSteps = 16
 ): number {
   const { boundaries, n, sliceMode } = layout;
+  const phiNorm = mod(phi, TAU);
 
-  // O(1) fast path for equal slices (no loop, no binary search)
+  // O(1) fast path for equal slices, reconciled against boundaries[] so it matches indexAtAngle() bit-for-bit
   if (sliceMode === 'equal') {
-    const idx = Math.floor((phi * n) / TAU);
-    return idx < 0 ? 0 : idx >= n ? n - 1 : idx;
+    let idx = Math.floor((phiNorm * n) / TAU);
+    if (idx < 0) idx = 0;
+    else if (idx >= n) idx = n - 1;
+    if (idx > 0 && phiNorm < (boundaries[idx] ?? 0)) return idx - 1;
+    if (idx < n - 1 && phiNorm >= (boundaries[idx + 1] ?? TAU)) return idx + 1;
+    return idx;
   }
 
   let idx = prevIndex;
@@ -179,18 +184,18 @@ export function stepIndex(
   const curStart = boundaries[idx] ?? 0;
   const curEnd = boundaries[idx + 1] ?? TAU;
 
-  if (phi >= curStart && phi < curEnd) {
+  if (phiNorm >= curStart && phiNorm < curEnd) {
     return idx; // still in same slice
   }
 
   // φ decreases during spin → look at lower indices (or wrap)
   // Try stepping down first, then up if needed
   for (let step = 0; step < maxSteps; step++) {
-    if (phi >= (boundaries[idx] ?? 0) && phi < (boundaries[idx + 1] ?? TAU)) {
+    if (phiNorm >= (boundaries[idx] ?? 0) && phiNorm < (boundaries[idx + 1] ?? TAU)) {
       return idx;
     }
-    // Decide direction: if phi < current start, go down; else go up
-    if (phi < (boundaries[idx] ?? 0)) {
+    // Decide direction: if phiNorm < current start, go down; else go up
+    if (phiNorm < (boundaries[idx] ?? 0)) {
       idx = idx > 0 ? idx - 1 : n - 1; // wrap down
     } else {
       idx = idx < n - 1 ? idx + 1 : 0; // wrap up
@@ -198,7 +203,7 @@ export function stepIndex(
   }
 
   // Safety fallback to binary search if incremental steps weren't enough
-  return indexAtAngle(phi, layout);
+  return indexAtAngle(phiNorm, layout);
 }
 
 // ─── φ under pointer ─────────────────────────────────────────────────────────

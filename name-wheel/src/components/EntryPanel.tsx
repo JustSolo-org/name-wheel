@@ -5,6 +5,7 @@ import { useEntriesStore } from '../store/entriesStore';
 import { useSpinUiStore } from '../store/spinUiStore';
 import { usePoolStore } from '../store/poolStore';
 import { useSettingsStore } from '../store/settingsStore';
+import { toast } from '../store/toastStore';
 import { WEIGHT_MAX, WEIGHT_MIN } from '../constants';
 
 function WeightInput({
@@ -145,7 +146,17 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
         </button>
         <button
           className="toolbar-btn"
-          onClick={removeDuplicates}
+          onClick={() => {
+            const before = entries.length;
+            removeDuplicates();
+            const after = useEntriesStore.getState().entries.length;
+            const removed = before - after;
+            if (removed > 0) {
+              toast.info(`Removed ${removed} duplicate${removed === 1 ? '' : 's'}.`, { onUndo: undo });
+            } else {
+              toast.info('No duplicates found.');
+            }
+          }}
           disabled={isSpinning || entries.length < 2}
           title="Remove duplicate names"
         >
@@ -155,7 +166,10 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
         {mode === 'list' && (
           <button
             className="toolbar-btn"
-            onClick={resetWeights}
+            onClick={() => {
+              resetWeights();
+              toast.info('All weights reset to 1.', { onUndo: undo });
+            }}
             disabled={isSpinning || entries.length === 0}
             title="Reset all weights to 1"
           >
@@ -175,9 +189,9 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
           className="toolbar-btn"
           disabled={isSpinning || entries.length === 0}
           onClick={() => {
-            if (confirm('Clear all entries?')) {
-              clear();
-            }
+            const count = entries.length;
+            clear();
+            toast.info(`Cleared ${count} ${count === 1 ? 'entry' : 'entries'}.`, { onUndo: undo });
           }}
         >
           <RefreshCw size={18} />
@@ -282,7 +296,11 @@ export function EntryPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
                           type="button"
                           className="icon-btn"
                           disabled={isSpinning}
-                          onClick={() => remove(entry.id)}
+                          onClick={() => {
+                            const removedName = entry.name;
+                            remove(entry.id);
+                            toast.info(`Removed "${removedName}".`, { onUndo: undo });
+                          }}
                           aria-label={`Remove ${entry.name}`}
                           style={{ padding: '4px', color: 'var(--color-text-dim)' }}
                         >

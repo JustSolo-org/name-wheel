@@ -5,10 +5,12 @@ import { SettingsModal } from './components/SettingsModal';
 import { HistoryPanel } from './components/HistoryPanel';
 import { FairnessPanel } from './components/FairnessPanel';
 import { TopNav } from './components/TopNav';
+import { ToastContainer } from './components/ToastContainer';
 import { loadState, setupPersistence } from './store/persistence';
 import { useSpinUiStore } from './store/spinUiStore';
 import { useSettingsStore } from './store/settingsStore';
 import { useEntriesStore } from './store/entriesStore';
+import { toast } from './store/toastStore';
 import { CONFETTI_MAX_PARTICLES, CONFETTI_DURATION_MS } from './constants';
 
 function ConfettiCanvas() {
@@ -108,6 +110,7 @@ function WinnerModal({ onRemove }: { onRemove: (id: string) => void }) {
           </button>
         </div>
       </div>
+      <ToastContainer />
     </div>
   );
 }
@@ -176,7 +179,13 @@ export function App() {
         <div style={{ flex: 2, position: 'relative', display: 'flex', flexDirection: 'column' }}>
           <WheelStage />
           <WinnerModal onRemove={(id) => {
+            const entry = useEntriesStore.getState().entries.find((e) => e.id === id);
             useEntriesStore.getState().remove(id);
+            if (entry) {
+              toast.info(`Removed "${entry.name}"`, {
+                onUndo: () => useEntriesStore.getState().undo(),
+              });
+            }
           }} />
         </div>
         
@@ -219,6 +228,7 @@ export function App() {
           </div>
         </div>
       )}
+      <ToastContainer />
     </div>
   );
 }
