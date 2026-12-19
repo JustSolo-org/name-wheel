@@ -4,6 +4,7 @@ import { EntryPanel } from './components/EntryPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { HistoryPanel } from './components/HistoryPanel';
 import { FairnessPanel } from './components/FairnessPanel';
+import { LiveChatPanel } from './components/LiveChatPanel';
 import { TopNav } from './components/TopNav';
 import { ToastContainer } from './components/ToastContainer';
 import { loadState, setupPersistence } from './store/persistence';
@@ -116,7 +117,7 @@ function WinnerModal({ onRemove }: { onRemove: (id: string) => void }) {
 }
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'entries' | 'results'>('entries');
+  const [activeTab, setActiveTab] = useState<'entries' | 'results' | 'live'>('entries');
   const [showSettings, setShowSettings] = useState(false);
   const [showFairness, setShowFairness] = useState(false);
   
@@ -204,11 +205,24 @@ export function App() {
             >
               Results
             </button>
+            <button
+              className={`tab ${activeTab === 'live' ? 'active' : ''}`}
+              onClick={() => setActiveTab('live')}
+            >
+              Live Chat
+            </button>
           </div>
           
           <div style={{ flex: 1, overflow: 'hidden' }}>
-            {activeTab === 'entries' && <EntryPanel onOpenSettings={() => setShowSettings(true)} />}
-            {activeTab === 'results' && <HistoryPanel />}
+            <div style={{ height: '100%', display: activeTab === 'entries' ? 'block' : 'none' }}>
+              <EntryPanel onOpenSettings={() => setShowSettings(true)} />
+            </div>
+            <div style={{ height: '100%', display: activeTab === 'results' ? 'block' : 'none' }}>
+              <HistoryPanel />
+            </div>
+            <div style={{ height: '100%', display: activeTab === 'live' ? 'block' : 'none' }}>
+              <LiveChatPanel />
+            </div>
           </div>
         </div>
       </div>
